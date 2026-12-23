@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "controls": { "requesterCannotApprove": true, "distinctApprovers": true },
+  "rules": [
+    { "id": "R1", "role": "manager", "above": 0, "reach": "branch" },
+    { "id": "R2", "role": "finance", "above": 50000, "reach": "company" },
+    { "id": "R3", "role": "procurement", "above": 100000, "reach": "company", "categories": ["services"] },
+    { "id": "R4", "role": "ceo", "above": 200000, "reach": "company" }
+  ]
+}
