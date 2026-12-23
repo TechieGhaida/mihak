@@ -2,17 +2,16 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { ROLES, type Policy, type Replayed, type Role, type Route } from "../engine";
 import { num, type Lang, type Text } from "./text";
 
-const H = 500;
 const TOP = 66;
 const BOTTOM = 34;
 const MIN = 500;
 const MAX = 500_000;
 const span = Math.log(MAX / MIN);
 
-const yOf = (amount: number) =>
+const place = (amount: number, H: number) =>
   amount <= MIN ? H - BOTTOM : H - BOTTOM - (Math.log(Math.min(amount, MAX) / MIN) / span) * (H - TOP - BOTTOM);
 const step = (a: number) => (a < 10_000 ? 500 : a < 50_000 ? 1_000 : a < 200_000 ? 5_000 : 10_000);
-function amountAt(y: number): number {
+function amountAt(y: number, H: number): number {
   if (y > H - BOTTOM - 6) return 0;
   const raw = MIN * Math.exp(((H - BOTTOM - y) / (H - TOP - BOTTOM)) * span);
   return Math.min(MAX, Math.round(raw / step(raw)) * step(raw));
@@ -30,17 +29,17 @@ interface Props {
   draft: Policy;
   t: Text;
   lang: Lang;
-  highlight: Set<string> | null;
   onThreshold: (ruleId: string, above: number) => void;
 }
 
-export function Stone({ rows, base, draft, t, lang, highlight, onThreshold }: Props) {
+export function Stone({ rows, base, draft, t, lang, onThreshold }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(800);
+  const [{ width, H }, setSize] = useState({ width: 800, H: 480 });
+  const yOf = (amount: number) => place(amount, H);
   const [hovered, setHovered] = useState<Replayed | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setWidth(e!.contentRect.width));
+    const ro = new ResizeObserver(([e]) => setSize({ width: e!.contentRect.width, H: e!.contentRect.height }));
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
@@ -67,11 +66,12 @@ export function Stone({ rows, base, draft, t, lang, highlight, onThreshold }: Pr
       const shift = (siblings.indexOf(rule) - (siblings.length - 1) / 2) * 12;
       return { rule, y, labelY, shift, old: base.rules.find((r) => r.id === rule.id) };
     });
-  }, [draft, base]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, base, H]);
 
   const drag = (e: PointerEvent, id: string) => {
     if (dragging !== id) return;
-    onThreshold(id, amountAt(e.clientY - box.current!.getBoundingClientRect().top));
+    onThreshold(id, amountAt(e.clientY - box.current!.getBoundingClientRect().top, H));
   };
   const nudge = (e: KeyboardEvent, id: string, above: number) => {
     const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
@@ -100,9 +100,8 @@ export function Stone({ rows, base, draft, t, lang, highlight, onThreshold }: Pr
         const end = stuck && after.problem?.role ? column(after.problem.role) : width - 4;
         const from = !changed ? null : after.steps.length === 0 ? start : column(firstDifference(before, after) ?? roles[0]!);
         const tone = after.outcome === "ok" ? "gold" : stuck ? "stuck" : "unsafe";
-        const dim = highlight && !highlight.has(row.request.id);
         return (
-          <g key={row.request.id} style={{ animationDelay: `${(i * 37) % 700}ms` }} className={dim ? "strand dim" : highlight ? "strand lit" : "strand"}>
+          <g key={row.request.id} style={{ animationDelay: `${(i * 37) % 700}ms` }} className="strand">
             <line className="pale" x1={flip(start)} x2={flip(from ?? end)} y1={y} y2={y} />
             {from !== null && (
               <line className={tone} pathLength={1} x1={flip(stuck ? start : from)} x2={flip(end)} y1={y} y2={y} />
@@ -113,14 +112,14 @@ export function Stone({ rows, base, draft, t, lang, highlight, onThreshold }: Pr
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, width, rtl, highlight, roles],
+    [rows, width, H, rtl, roles],
   );
 
   const arrow = rtl ? " ← " : " → ";
   const h = hovered && rows.find((r) => r.request.id === hovered.request.id);
   return (
     <>
-      <div className={dragging ? "stone dragging" : "stone"} ref={box} style={{ height: H }} onPointerMove={point} onPointerLeave={() => setHovered(null)}>
+      <div className={dragging ? "stone dragging" : "stone"} ref={box} onPointerMove={point} onPointerLeave={() => setHovered(null)}>
         <svg width={width} height={H} aria-hidden="true">
           {[1_000, 10_000, 100_000].map((a) => (
             <line key={a} className="grid" x1={flip(start)} x2={flip(width)} y1={yOf(a)} y2={yOf(a)} />

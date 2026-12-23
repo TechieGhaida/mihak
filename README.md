@@ -56,7 +56,8 @@ flowchart LR
 | Path | Responsibility |
 |---|---|
 | `src/engine` | Policy semantics, verification, replay, and remediation. Pure TypeScript with no runtime dependencies |
-| `src/ui` | Bilingual interface with full right-to-left support |
+| `src/scene` | Real-time 3D narrative on the landing page, rendered from verification results |
+| `src/ui` | Bilingual, five-step interface with full right-to-left support |
 | `scripts/check.ts` | Command-line policy gate |
 | `tests` | Scenario and property-based tests |
 
@@ -93,6 +94,10 @@ The principal property test generates 300 random policies and 18,000 random requ
 - The hash chain reveals an edited entry. It does not prevent the entire chain from being rebuilt.
 - Lead-time figures derive from the median waiting time per role and do not model queueing.
 - Absence analysis considers one absence at a time.
+
+## Third-party components
+
+React and three.js are used under the MIT licence. Familjen Grotesk, Kufam, and IBM Plex Sans Arabic are used under the SIL Open Font License 1.1.
 
 ## Licensing and enquiries
 
