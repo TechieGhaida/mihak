@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Landing } from "./Landing";
+import { BRAND } from "../brand";
+import { Landing } from "../landing/Landing";
+import { COPY } from "../landing/copy";
+import { Mark } from "./Mark";
 import { OpenStage } from "./stages/OpenStage";
 import { PeopleStage } from "./stages/PeopleStage";
 import { PolicyStage } from "./stages/PolicyStage";
 import { ProblemsStage } from "./stages/ProblemsStage";
 import { ReleaseStage } from "./stages/ReleaseStage";
+import { breaksMandatory, COMPANY, unverifiedMandatory, isStuck, type Replayed } from "../engine";
 import type { Lang } from "./text";
-import { deputiesFor, HISTORY, useWorkbench, type Workbench } from "./useWorkbench";
+import { deputyOps, HISTORY, useWorkbench, type Workbench } from "./useWorkbench";
 
 const STAGES = ["policy", "problems", "people", "open", "release"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -20,7 +24,7 @@ const TOUR: Stage[] = ["policy", "policy", "problems", "people", "people", "peop
 function firstLang(): Lang {
   const linked = new URLSearchParams(location.search).get("lang");
   if (linked === "ar" || linked === "en") return linked;
-  try { return localStorage.getItem("mihak-lang") === "ar" ? "ar" : "en"; } catch { return "en"; }
+  try { return localStorage.getItem(`${BRAND.key}-lang`) === "ar" ? "ar" : "en"; } catch { return "en"; }
 }
 const viewInUrl = (): View => STAGES.find((s) => s === location.hash.slice(1)) ?? (new URLSearchParams(location.search).has("example") ? "policy" : "home");
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,6 +39,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.title = lang === "ar" ? `${BRAND.ar} · ${BRAND.line.ar}` : `${BRAND.name} · ${BRAND.line.en}`;
   }, [lang]);
   useEffect(() => {
     const onHash = () => setStage(viewInUrl());
@@ -67,14 +72,15 @@ export function App() {
   /** Each stop sets the page to a known state, so the story reads the same every time. */
   function visit(stop: number) {
     go(TOUR[stop]!, () => {
-      if (stop === 0) w.discard();
+      // The example starts from the original policy, so an earlier practice release is cleared.
+      if (stop === 0) (w.ledger.length ? w.reset : w.discard)();
       if (stop === 1) w.readSample();
       if (stop === 3) {
         const all = w.findings.map((f) => w.repairs.get(f.key)?.[0]).find((r) => r?.alsoFixes === w.findings.length - 1);
         if (all) w.act(...all.ops);
       }
-      if (stop === 4) w.setAway("d-mgr");
-      if (stop === 5) w.act({ type: "set_deputies", deputies: deputiesFor(w.absences) });
+      if (stop === 4) w.setAway("r-mgr");
+      if (stop === 5) w.act(...deputyOps(w.absences, w.ctx));
       if (stop === 6) w.setAway(null);
       setTour(stop);
     });
@@ -83,8 +89,8 @@ export function App() {
   function switchLang() {
     const next = lang === "ar" ? "en" : "ar";
     setLang(next);
-    w.setReading(null);
-    try { localStorage.setItem("mihak-lang", next); } catch { /* storage is optional */ }
+    w.translate(next);
+    try { localStorage.setItem(`${BRAND.key}-lang`, next); } catch { /* storage is optional */ }
   }
 
   const nav = useRef<HTMLElement>(null);
@@ -93,13 +99,15 @@ export function App() {
     if (step) nav.current!.scrollTo({ left: step.offsetLeft - nav.current!.offsetLeft - (nav.current!.clientWidth - step.offsetWidth) / 2 });
   }, [stage, lang]);
 
-  const finance = w.impact.load.find((l) => l.personId === "d-fin");
+  const holders = COMPANY.people.filter((p) => COMPANY.focusRole && p.roles.includes(COMPANY.focusRole)).map((p) => p.id);
+  // The busiest person in the role under the draft.
+  const finance = w.impact.load.find((l) => holders.includes(l.personId));
   const at = STAGES.findIndex((s) => s === stage);
   const last = tour === TOUR.length - 1;
   return (
     <div className={`app at-${stage}${tour === null ? "" : " touring"}`}>
       <header>
-        <a className="brand" href="./" aria-label={`${t.brand}, ${t.home}`} onClick={(e) => { e.preventDefault(); setTour(null); go("home"); }}>{t.brand}</a>
+        <a className="brand" href="./" aria-label={`${t.brand}, ${t.home}`} onClick={(e) => { e.preventDefault(); setTour(null); go("home"); }}><Mark />{t.brand}</a>
         {stage !== "home" && <nav ref={nav}>
           {STAGES.map((s, i) => (
             <a key={s} href={`#${s}`} aria-current={s === stage ? "step" : undefined} onClick={(e) => { e.preventDefault(); go(s); }}>
@@ -108,6 +116,7 @@ export function App() {
           ))}
         </nav>}
         <div className="tools">
+          {stage === "home" && <nav className="menu" aria-label={t.home}><a href="#how">{COPY[lang].menu.how}</a><a href="#proof">{COPY[lang].menu.proof}</a><a href="#limits">{COPY[lang].menu.limits}</a></nav>}
           {stage !== "home" && <button type="button" className="link" onClick={() => { setTour(null); go("policy", w.reset); }}>{t.reset}</button>}
           <button type="button" className="link" lang={lang === "ar" ? "en" : "ar"} onClick={switchLang}>{t.other}</button>
         </div>
@@ -146,16 +155,18 @@ export function App() {
 function Status({ w, stage }: { w: Workbench; stage: Stage }) {
   const { status } = w.t;
   const uncovered = w.absences.filter((a) => !a.covered).length;
-  const affected = w.edited ? w.plan.filter((p) => !p.same).length : 0;
+  const affected = w.edited ? w.plan.filter((p) => p.class !== "unaffected").length : 0;
   const [text, tone] = {
     policy: [w.edited ? status.edits : status.noEdits, w.edited ? "gold" : ""],
     problems: [w.fresh ? w.t.problems(w.fresh) : w.findings.length ? w.t.oldProblems : status.clear, w.fresh ? "red" : ""],
     people: [status.uncovered(uncovered), ""],
     open: [status.decisions(affected), ""],
-    release: [!w.edited ? status.noEdits : w.fresh ? status.blocked : status.ready, w.fresh ? "red" : w.edited ? "gold" : ""],
+    release: [status[w.readiness], w.readiness === "blocked" ? "red" : w.readiness === "no_change" ? "" : "gold"],
   }[stage] as [string, string];
   return <small className={tone}>{text}</small>;
 }
+
+const toneOf = (m: Replayed) => (isStuck(m.after) ? "stuck" : breaksMandatory(m.after) || unverifiedMandatory(m.after) ? "unsafe" : m.change === "route" ? "gold" : "pale");
 
 /** Last year's requests as one row of marks, smallest to largest. The stone, seen edge-on. */
 function Strip({ w, onOpen }: { w: Workbench; onOpen: () => void }) {
@@ -165,7 +176,7 @@ function Strip({ w, onOpen }: { w: Workbench; onOpen: () => void }) {
     <div className="strip">
       <svg viewBox={`0 0 ${marks.length} 10`} preserveAspectRatio="none" aria-hidden="true">
         {marks.map((m, i) => (
-          <rect key={m.request.id} x={i + 0.2} width={0.6} y={0} height={10} className={m.after.outcome === "stuck" ? "stuck" : m.after.outcome === "unsafe" ? "unsafe" : m.changed ? "gold" : "pale"} />
+          <rect key={m.request.id} x={i + 0.2} width={0.6} y={0} height={10} className={toneOf(m)} />
         ))}
       </svg>
       {w.away && (

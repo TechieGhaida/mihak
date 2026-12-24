@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "controls": { "requesterCannotApprove": true, "distinctApprovers": true },
+  "enforcement": { "requesterCannotApprove": true, "distinctApprovers": true },
   "rules": [
     { "id": "R1", "role": "manager", "above": 0, "reach": "branch" },
     { "id": "R2", "role": "finance", "above": 20000, "reach": "branch" },

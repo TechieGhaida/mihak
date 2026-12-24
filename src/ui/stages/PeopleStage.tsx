@@ -1,10 +1,10 @@
-import { ORG } from "../../engine";
+import { grantsFor } from "../../engine";
 import { edition } from "../../edition";
-import { deputiesFor, HISTORY, type Workbench } from "../useWorkbench";
+import { deputyOps, HISTORY, type Workbench } from "../useWorkbench";
 
 export function PeopleStage({ w }: { w: Workbench }) {
   const { t } = w;
-  const missing = deputiesFor(w.absences);
+  const missing = deputyOps(w.absences, w.ctx);
   const peak = Math.max(1, ...w.impact.load.flatMap((l) => [l.before, l.after]));
   const people = [...new Set([...w.impact.load.map((l) => l.personId), ...w.absences.map((a) => a.personId)])];
   return (
@@ -12,9 +12,10 @@ export function PeopleStage({ w }: { w: Workbench }) {
       <div className="ask">
         <h1>{t.peopleAsk}</h1>
         <p>{t.peopleDo}{w.impact.blocked > 0 && <> <span className="warn">{t.loadCaveat(w.impact.blocked)}</span></>}</p>
-        {Object.keys(missing).length > 0
-          ? <button type="button" className="outline" onClick={() => w.act({ type: "set_deputies", deputies: missing })}>{t.nameAll}</button>
-          : <p className="good">{t.allCovered}</p>}
+        {missing.length > 0
+          ? <button type="button" className="outline" onClick={() => w.act(...missing)}>{t.nameAll}</button>
+          : w.absences.every((a) => a.covered) && <p className="good">{t.allCovered}</p>}
+        <p className="hint">{t.grantHint}</p>
       </div>
       <div className="roster-head" aria-hidden="true">
         <span />
@@ -41,7 +42,7 @@ export function PeopleStage({ w }: { w: Workbench }) {
               </div>
               <div className="deputy">
                 {a && (
-                  <select aria-label={`${t.deputy}: ${t.person(id)}`} value={a.deputyId ?? ""} onChange={(e) => w.act({ type: "set_deputies", deputies: { [id]: e.target.value } })}>
+                  <select aria-label={`${t.deputy}: ${t.person(id)}`} value={a.deputyId ?? ""} onChange={(e) => w.act({ type: "set_delegations", from: [id], delegations: grantsFor(id, e.target.value, w.ctx) })}>
                     <option value="" disabled>{a.suitable.length ? t.pickDeputy : t.noDeputy}</option>
                     {a.deputyId && !a.suitable.includes(a.deputyId) && <option value={a.deputyId}>{t.person(a.deputyId)}</option>}
                     {a.suitable.map((d) => <option key={d} value={d}>{t.person(d)}</option>)}
@@ -53,7 +54,14 @@ export function PeopleStage({ w }: { w: Workbench }) {
           );
         })}
       </ul>
-      {edition.WorkloadPanel && <details className="aside"><summary>{t.moreTools}</summary><edition.WorkloadPanel base={w.base} draft={w.draft} org={ORG} history={HISTORY.history} lang={w.lang} act={w.act} /></details>}
+      <details className="aside">
+        <summary>{t.jointTitle(w.joint.stops.length)}</summary>
+        <p>{w.joint.stops.length ? t.jointSome(w.joint.stops.length, w.joint.tested) : t.jointNone(w.joint.tested)}{!w.joint.complete && <> <b>{t.jointPartial}</b></>}</p>
+        <ul className="splits pairs">
+          {w.joint.stops.map((j) => <li key={j.people.join()}><span>{j.people.map(t.person).join(t.and)}</span><span className="figure">{j.stopped ? t.stopsCount(j.stopped) : t.neverSeen}</span></li>)}
+        </ul>
+      </details>
+      {edition.WorkloadPanel && <details className="aside"><summary>{t.moreTools}</summary><edition.WorkloadPanel base={w.base} draft={w.draft} ctx={w.ctx} history={HISTORY.history} lang={w.lang} act={w.act} /></details>}
     </>
   );
 }

@@ -1,24 +1,40 @@
-import { route } from "./route";
-import type { OpenRequest, Person, Policy, PurchaseRequest, Role, Route } from "./types";
+import { breaksMandatory, evaluate, unverifiedMandatory, type Context, type Evaluation } from "./evaluate";
+import type { Policy, PurchaseRequest, Role } from "./types";
+
+/**
+ * route: different roles, or a different answer. approver: the same roles, but
+ * somebody else would sign. Both matter, so they are counted apart.
+ */
+export type Change = "none" | "approver" | "route";
 
 export interface Replayed {
   request: PurchaseRequest;
-  before: Route;
-  after: Route;
-  changed: boolean;
+  before: Evaluation;
+  after: Evaluation;
+  change: Change;
 }
 
 export interface Impact {
   rows: Replayed[];
   changed: number;
+  approverChanged: number;
+  /** Can never finish, or can get stuck on the way. */
   blocked: number;
-  /** Signatures per person over the replayed year. */
+  /** Breaks a mandatory control. A request can be counted here and in `blocked`. */
+  violating: number;
+  /** Cannot be judged: the requester left the company file, or a signer's authority is not on record. */
+  unknown: number;
+  /** Requests with at least one signer from outside the requester's branch. */
+  crossBranch: { before: number; after: number };
+  /** Signatures per person over the replayed year, on the plan the engine shows. */
   load: { personId: string; before: number; after: number }[];
-  /** Mean change in waiting days per request, from each role's past median. */
+  /** Mean change in waiting days per request that finishes, from each role's past median. Queues are not modelled. */
   addedDays: number;
 }
 
-const signature = (r: Route) => r.outcome + r.steps.map((s) => s.role).join(">");
+const answer = (e: Evaluation) => [e.feasibility.status, [...e.violations, ...e.unverified].map((v) => v.controlId).join(), e.steps.map((s) => s.role).join(">")].join("|");
+const signers = (e: Evaluation) => e.steps.map((s) => `${s.personId ?? ""}/${s.for ?? ""}`).join(">");
+export const isStuck = (e: Evaluation) => e.feasibility.status === "blocked" || e.feasibility.status === "can_dead_end";
 
 function median(xs: number[]): number {
   if (xs.length === 0) return 0;
@@ -27,73 +43,46 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** Run last year's requests through both policies. `draftOrg` lets the draft side run with someone away. */
-export function replay(base: Policy, draft: Policy, org: Person[], history: PurchaseRequest[], draftOrg = org): Impact {
+/** Run last year's requests through both policies. `draftCtx` lets the draft side run with someone away or a changed company. */
+export function replay(base: Policy, draft: Policy, ctx: Context, history: PurchaseRequest[], draftCtx = ctx): Impact {
   const waits = new Map<Role, number[]>();
   for (const h of history) for (const s of h.signatures) waits.set(s.role, [...(waits.get(s.role) ?? []), s.waitDays]);
   const overall = median([...waits.values()].flat());
-  const wait = new Map<Role, number>();
-  const waitFor = (role: Role) => {
-    if (!wait.has(role)) wait.set(role, waits.has(role) ? median(waits.get(role)!) : overall);
-    return wait.get(role)!;
-  };
-  const days = (r: Route) => r.steps.reduce((sum, s) => sum + waitFor(s.role), 0);
+  const wait = new Map([...waits].map(([role, xs]) => [role, median(xs)]));
+  const days = (e: Evaluation) => e.steps.reduce((sum, s) => sum + (wait.get(s.role) ?? overall), 0);
 
-  const load = new Map(org.map((p) => [p.id, { personId: p.id, before: 0, after: 0 }]));
+  const people = new Map([...ctx.company.people, ...draftCtx.company.people].map((p) => [p.id, p]));
+  const load = new Map([...people.keys()].map((personId) => [personId, { personId, before: 0, after: 0 }]));
+  const crossBranch = { before: 0, after: 0 };
   let delta = 0;
   let finished = 0;
-  const rows = history.map((request) => {
-    const before = route(base, org, request);
-    const after = route(draft, draftOrg, request);
-    for (const s of before.steps) if (s.personId) load.get(s.personId)!.before++;
-    for (const s of after.steps) if (s.personId) load.get(s.personId)!.after++;
-    if (before.outcome !== "stuck" && after.outcome !== "stuck") {
+  const rows = history.map((request): Replayed => {
+    const before = evaluate(base, ctx, request);
+    const after = evaluate(draft, draftCtx, request);
+    const home = people.get(request.requesterId)?.branch;
+    for (const [side, e] of [["before", before], ["after", after]] as const) {
+      for (const s of e.steps) if (s.personId) load.get(s.personId)![side]++;
+      if (e.steps.some((s) => s.personId && people.get(s.for ?? s.personId)!.branch !== home)) crossBranch[side]++;
+    }
+    if (before.feasibility.status === "completes" && after.feasibility.status === "completes") {
       delta += days(after) - days(before);
       finished++;
     }
-    return { request, before, after, changed: signature(before) !== signature(after) };
+    const change: Change = answer(before) !== answer(after) ? "route" : signers(before) !== signers(after) ? "approver" : "none";
+    return { request, before, after, change };
   });
+  const count = (test: (r: Replayed) => boolean) => rows.filter(test).length;
   return {
     rows,
-    changed: rows.filter((r) => r.changed).length,
-    blocked: rows.filter((r) => r.after.outcome === "stuck").length,
+    changed: count((r) => r.change === "route"),
+    approverChanged: count((r) => r.change === "approver"),
+    blocked: count((r) => isStuck(r.after)),
+    violating: count((r) => breaksMandatory(r.after)),
+    unknown: count((r) => r.after.feasibility.status === "unknown" || unverifiedMandatory(r.after)),
+    crossBranch,
     load: [...load.values()].filter((l) => l.before || l.after).sort((a, b) => b.after - a.after),
     addedDays: finished ? delta / finished : 0,
   };
-}
-
-export type Move = "keep" | "move";
-export interface Transition {
-  request: OpenRequest;
-  /** Roles still to sign if the request stays on its own version. */
-  remainingIfKept: Role[];
-  remainingIfMoved: Role[];
-  /** Moving would leave it stuck or uncontrolled. */
-  moveBlocked: boolean;
-  same: boolean;
-  advice: Move;
-}
-
-/**
- * What should happen to requests that are already in flight?
- * A request keeps the version it started under unless moving is safe and
- * nobody has signed yet, so no manager is asked to redo finished work.
- */
-export function planTransitions(versions: Policy[], draft: Policy, org: Person[], open: OpenRequest[]): Transition[] {
-  return open.map((request) => {
-    const own = versions.find((v) => v.version === request.policyVersion);
-    if (!own) throw new Error(`Missing policy version ${request.policyVersion}`);
-    const signed = new Set(request.signatures.map((s) => s.role));
-    const left = (r: Route) => r.steps.map((s) => s.role).filter((role) => !signed.has(role));
-    const now = route(own, org, request);
-    const next = route(draft, org, request);
-    const remainingIfKept = left(now);
-    const remainingIfMoved = left(next);
-    const moveBlocked = next.outcome !== "ok";
-    const same = !moveBlocked && now.outcome === "ok" && remainingIfKept.join() === remainingIfMoved.join();
-    const advice: Move = !moveBlocked && (now.outcome !== "ok" || signed.size === 0) ? "move" : "keep";
-    return { request, remainingIfKept, remainingIfMoved, moveBlocked, same, advice };
-  });
 }
 
 export interface SplitGroup {
@@ -106,17 +95,19 @@ export interface SplitGroup {
 
 /**
  * Orders that look split to stay under a limit: same requester, same supplier,
- * inside a week, each part under the limit but the sum above it.
+ * inside a week, each part under the limit but the sum above it. An indicator
+ * for review, not evidence of intent.
  */
-export function findSplits(base: Policy, draft: Policy, role: Role, history: PurchaseRequest[], windowDays = 7): SplitGroup[] {
+export function findSplits(base: Policy, draft: Policy, role: Role, history: PurchaseRequest[], minorUnits = 2, windowDays = 7): SplitGroup[] {
   const limit = (p: Policy) => p.rules.find((r) => r.role === role && !r.branches && !r.categories)?.above;
   const threshold = limit(base);
   if (!threshold) return [];
   const draftLimit = limit(draft) ?? Infinity;
+  const unit = 10 ** minorUnits;
   const byPair = new Map<string, PurchaseRequest[]>();
   for (const h of history)
     if (h.amount <= threshold) {
-      const k = `${h.requesterId}|${h.supplier}`;
+      const k = JSON.stringify([h.requesterId, h.supplier]);
       byPair.set(k, [...(byPair.get(k) ?? []), h]);
     }
   const groups: SplitGroup[] = [];
@@ -124,7 +115,8 @@ export function findSplits(base: Policy, draft: Policy, role: Role, history: Pur
     list.sort((a, b) => a.day - b.day);
     for (let i = 0; i < list.length; ) {
       const requests = list.slice(i).filter((r) => r.day - list[i]!.day <= windowDays);
-      const total = requests.reduce((s, r) => s + r.amount, 0);
+      // Added up in the smallest unit, so decimals cannot drift.
+      const total = requests.reduce((s, r) => s + Math.round(r.amount * unit), 0) / unit;
       if (requests.length > 1 && total > threshold) {
         groups.push({ requests, total, threshold, caughtByDraft: requests.some((r) => r.amount > draftLimit) });
         i += requests.length;

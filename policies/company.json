@@ -1,0 +1,353 @@
+{
+  "id": "demo",
+  "version": 2,
+  "currency": "SAR",
+  "minorUnits": 2,
+  "roles": [
+    {
+      "id": "manager",
+      "reach": "branch",
+      "label": {
+        "en": "Department manager",
+        "ar": "مدير الإدارة"
+      },
+      "words": [
+        "department manager",
+        "مدير الادارة"
+      ]
+    },
+    {
+      "id": "procurement",
+      "reach": "company",
+      "label": {
+        "en": "Procurement manager",
+        "ar": "مدير المشتريات"
+      },
+      "words": [
+        "procurement manager",
+        "مدير المشتريات"
+      ]
+    },
+    {
+      "id": "branch",
+      "reach": "branch",
+      "label": {
+        "en": "Branch manager",
+        "ar": "مدير الفرع"
+      },
+      "words": [
+        "branch manager",
+        "مدير الفرع"
+      ]
+    },
+    {
+      "id": "finance",
+      "reach": "company",
+      "label": {
+        "en": "Finance manager",
+        "ar": "المدير المالي"
+      },
+      "words": [
+        "finance manager",
+        "cfo",
+        "المدير المالي",
+        "مدير مالي",
+        "مدير المالية"
+      ]
+    },
+    {
+      "id": "ceo",
+      "reach": "company",
+      "label": {
+        "en": "Chief executive",
+        "ar": "الرئيس التنفيذي"
+      },
+      "words": [
+        "chief executive",
+        "ceo",
+        "الرئيس التنفيذي"
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "id": "riyadh",
+      "label": {
+        "en": "Riyadh",
+        "ar": "الرياض"
+      },
+      "words": [
+        "riyadh",
+        "الرياض"
+      ]
+    },
+    {
+      "id": "jeddah",
+      "label": {
+        "en": "Jeddah",
+        "ar": "جدة"
+      },
+      "words": [
+        "jeddah",
+        "جدة"
+      ]
+    },
+    {
+      "id": "dammam",
+      "label": {
+        "en": "Dammam",
+        "ar": "الدمام"
+      },
+      "words": [
+        "al-dammam",
+        "dammam",
+        "الدمام"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "materials",
+      "label": {
+        "en": "Materials",
+        "ar": "المواد"
+      },
+      "words": [
+        "materials",
+        "material",
+        "المواد",
+        "مواد"
+      ]
+    },
+    {
+      "id": "rental",
+      "label": {
+        "en": "Equipment rental",
+        "ar": "تأجير المعدات"
+      },
+      "words": [
+        "equipment rental",
+        "rentals",
+        "rental",
+        "تاجير المعدات",
+        "تاجير",
+        "ايجار"
+      ]
+    },
+    {
+      "id": "services",
+      "label": {
+        "en": "Services",
+        "ar": "الخدمات"
+      },
+      "words": [
+        "services",
+        "service",
+        "الخدمات",
+        "خدمات"
+      ]
+    },
+    {
+      "id": "it",
+      "label": {
+        "en": "IT",
+        "ar": "التقنية"
+      },
+      "words": [
+        "IT",
+        "التقنية",
+        "تقنية"
+      ]
+    }
+  ],
+  "workflow": {
+    "assignment": "any_eligible"
+  },
+  "focusRole": "finance",
+  "release": {
+    "authors": [
+      "analyst"
+    ],
+    "approvers": [
+      "r-ceo",
+      "r-br"
+    ]
+  },
+  "people": [
+    {
+      "id": "r-eng",
+      "branch": "riyadh",
+      "roles": [],
+      "canRequest": true,
+      "label": {
+        "en": "Project engineer, Riyadh",
+        "ar": "مهندس مشاريع، الرياض"
+      }
+    },
+    {
+      "id": "r-ops",
+      "branch": "riyadh",
+      "roles": [],
+      "canRequest": true,
+      "label": {
+        "en": "Operations supervisor, Riyadh",
+        "ar": "مشرف عمليات، الرياض"
+      }
+    },
+    {
+      "id": "r-mgr",
+      "branch": "riyadh",
+      "roles": [
+        "manager"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Department manager, Riyadh",
+        "ar": "مدير الإدارة، الرياض"
+      }
+    },
+    {
+      "id": "r-proc",
+      "branch": "riyadh",
+      "roles": [
+        "procurement"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Procurement manager, Riyadh",
+        "ar": "مدير المشتريات، الرياض"
+      }
+    },
+    {
+      "id": "r-br",
+      "branch": "riyadh",
+      "roles": [
+        "branch"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Branch manager, Riyadh",
+        "ar": "مدير الفرع، الرياض"
+      }
+    },
+    {
+      "id": "r-fin",
+      "branch": "riyadh",
+      "roles": [
+        "finance"
+      ],
+      "canRequest": true,
+      "label": {
+        "en": "Finance manager, Riyadh",
+        "ar": "المدير المالي، الرياض"
+      }
+    },
+    {
+      "id": "r-ceo",
+      "branch": "riyadh",
+      "roles": [
+        "ceo"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Chief executive",
+        "ar": "الرئيس التنفيذي"
+      }
+    },
+    {
+      "id": "j-eng",
+      "branch": "jeddah",
+      "roles": [],
+      "canRequest": true,
+      "label": {
+        "en": "Project engineer, Jeddah",
+        "ar": "مهندس مشاريع، جدة"
+      }
+    },
+    {
+      "id": "j-ops",
+      "branch": "jeddah",
+      "roles": [],
+      "canRequest": true,
+      "label": {
+        "en": "Operations supervisor, Jeddah",
+        "ar": "مشرف عمليات، جدة"
+      }
+    },
+    {
+      "id": "j-mgr",
+      "branch": "jeddah",
+      "roles": [
+        "manager"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Department manager, Jeddah",
+        "ar": "مدير الإدارة، جدة"
+      }
+    },
+    {
+      "id": "j-br",
+      "branch": "jeddah",
+      "roles": [
+        "branch"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Branch manager, Jeddah",
+        "ar": "مدير الفرع، جدة"
+      }
+    },
+    {
+      "id": "d-eng",
+      "branch": "dammam",
+      "roles": [],
+      "canRequest": true,
+      "label": {
+        "en": "Project engineer, Dammam",
+        "ar": "مهندس مشاريع، الدمام"
+      }
+    },
+    {
+      "id": "d-mgr",
+      "branch": "dammam",
+      "roles": [
+        "manager",
+        "finance"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Department and finance manager, Dammam",
+        "ar": "مدير الإدارة والمالية، الدمام"
+      }
+    },
+    {
+      "id": "d-br",
+      "branch": "dammam",
+      "roles": [
+        "branch"
+      ],
+      "canRequest": false,
+      "label": {
+        "en": "Branch manager, Dammam",
+        "ar": "مدير الفرع، الدمام"
+      }
+    },
+    {
+      "id": "analyst",
+      "branch": "riyadh",
+      "roles": [],
+      "canRequest": false,
+      "label": {
+        "en": "Systems analyst",
+        "ar": "محلل الأنظمة"
+      }
+    }
+  ],
+  "authority": [
+    { "personId": "r-fin", "role": "finance", "branches": ["jeddah", "dammam"], "source": "Delegation of Authority register, fictional" },
+    { "personId": "d-mgr", "role": "finance", "branches": ["riyadh", "jeddah"], "source": "Delegation of Authority register, fictional" },
+    { "personId": "r-proc", "role": "procurement", "branches": ["jeddah", "dammam"], "source": "Delegation of Authority register, fictional" },
+    { "personId": "r-ceo", "role": "ceo", "branches": ["jeddah", "dammam"], "source": "Delegation of Authority register, fictional" }
+  ]
+}

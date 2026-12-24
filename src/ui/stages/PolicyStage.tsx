@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { BRANCHES, CATEGORIES, ORG, ROLES, type Role } from "../../engine";
+import { COMPANY, CONTROLS, type Role } from "../../engine";
 import { edition } from "../../edition";
+import { Proposals, Questions } from "../Questions";
 import { Stone } from "../Stone";
 import { num } from "../text";
 import type { Workbench } from "../useWorkbench";
@@ -9,7 +10,9 @@ import type { Go } from "../App";
 export function PolicyStage({ w, go, onTour }: { w: Workbench; go: Go; onTour: (() => void) | null }) {
   const { t } = w;
   const [rulesOpen, setRulesOpen] = useState(false);
-  const bad = w.away ? w.shown.blocked > 0 : w.fresh > 0;
+  const { issues, domain } = w.checked;
+  const bad = w.away ? w.shown.blocked > 0 : w.fresh > 0 || issues.length > 0 || w.checked.compliance === "unknown";
+  const controlsHit = [...new Set(w.findings.flatMap((f) => (f.isNew && f.controlId ? [f.controlId] : [])))].map((id) => CONTROLS.controls.find((c) => c.id === id)!.title[w.lang]!);
   return (
     <div className="policy">
       <div className="opening">
@@ -33,15 +36,26 @@ export function PolicyStage({ w, go, onTour }: { w: Workbench; go: Go; onTour: (
             <div><h2>{t.awayRuling(w.shown.blocked)}</h2><p>{t.awayNow(t.person(w.away))}</p></div>
             <button type="button" className="gold" onClick={() => w.setAway(null)}>{t.comeBack}</button>
           </>
+        ) : issues.length > 0 ? (
+          <>
+            <div><h2>{t.notJudged}</h2><p>{t.gate.inputs}</p></div>
+            <button type="button" className="gold" onClick={() => go("problems")}>{t.seeProblems}</button>
+          </>
         ) : w.fresh > 0 ? (
           <>
-            <strong>{w.impact.blocked || w.fresh}</strong>
-            <div><h2>{w.impact.blocked ? t.neverFinish : t.problems(w.fresh)}</h2><p>{t.because(w.fresh, w.cellCount)}</p></div>
+            {(w.impact.blocked > 0 || w.impact.violating === 0) && <><strong>{w.impact.blocked || w.fresh}</strong>
+            <div><h2>{w.impact.blocked ? t.neverFinish : t.problems(w.fresh)}</h2><p>{t.because(w.fresh, domain.cells)}</p></div></>}
+            {w.impact.violating > 0 && <><strong>{w.impact.violating}</strong><div><h2>{t.breaksControl}</h2><p>{controlsHit.join(t.sep)}</p></div></>}
+            <button type="button" className="gold" onClick={() => go("problems")}>{t.seeProblems}</button>
+          </>
+        ) : w.checked.compliance === "unknown" ? (
+          <>
+            <div><h2>{t.notJudged}</h2><p>{t.gate.authority}</p></div>
             <button type="button" className="gold" onClick={() => go("problems")}>{t.seeProblems}</button>
           </>
         ) : w.edited ? (
           <>
-            <div><h2>{t.safe}</h2><p>{t.safeDetail(w.impact.changed, `${w.impact.addedDays > 0 ? "+" : ""}${w.impact.addedDays.toFixed(1)}`)}</p></div>
+            <div><h2>{t.safe}</h2><p>{t.safeDetail(w.impact.changed, `${w.impact.addedDays > 0 ? "+" : ""}${w.impact.addedDays.toFixed(1)}`)}{w.impact.approverChanged > 0 && <> {t.approverOnly(w.impact.approverChanged)}</>}</p></div>
             <button type="button" className="gold" onClick={() => go("people")}>{t.seePeople}</button>
           </>
         ) : (
@@ -78,14 +92,16 @@ function Memo({ w, onRules }: { w: Workbench; onRules: () => void }) {
   return (
     <section className="memo">
       <h2><label htmlFor="memo">{t.memoTitle}</label></h2>
-      {r ? (
+      {r && !w.editing ? (
         <>
-          <p className="memo-text">{marked(r.memo, r.ops.map((o) => o.quote), r.unresolved.map((u) => u.quote))}</p>
+          <p className="memo-text">{marked(r.memo, [...r.ops.map((o) => o.quote), ...r.confirmed], r.unresolved.map((u) => u.quote))}</p>
           <ul className="marks">
             {r.ops.length > 0 && <li><mark className="applied">{t.markApplied}</mark></li>}
             {r.unresolved.length > 0 && <li><mark className="open">{t.markOpen}</mark></li>}
           </ul>
           {r.ops.length === 0 && <p>{t.nothing}</p>}
+          {r.by === "remote" && <Proposals w={w} />}
+          <Questions w={w} />
           {r.rejected.length > 0 && (
             <div className="dropped"><b>{t.rejected}</b>{r.rejected.map((x, i) => <p key={i}>{x.quote} ({t.rejection[x.reason]})</p>)}</div>
           )}
@@ -93,7 +109,7 @@ function Memo({ w, onRules }: { w: Workbench; onRules: () => void }) {
             {r.by === "remote" ? edition.reader?.label[w.lang] : <>{r.by === "offline" && <>{edition.reader?.offline[w.lang]} </>}{t.builtInReader}</>}
           </p>
           <div className="memo-foot">
-            <button type="button" className="link" onClick={() => w.setReading(null)}>{t.editMemo}</button>
+            <button type="button" className="link" onClick={() => w.setEditing(true)}>{t.editMemo}</button>
             <button type="button" className="link" onClick={onRules}>{t.editRules}</button>
           </div>
         </>
@@ -101,7 +117,10 @@ function Memo({ w, onRules }: { w: Workbench; onRules: () => void }) {
         <>
           <textarea id="memo" value={w.memoText} onChange={(e) => w.setMemo(e.target.value)} />
           <button type="button" className="ink" disabled={w.busy || !w.memoText.trim()} onClick={() => void w.readMemo()}>{w.busy ? t.reading : t.test}</button>
-          <div className="memo-foot"><button type="button" className="link" onClick={onRules}>{t.editRules}</button></div>
+          <div className="memo-foot">
+            {r && <button type="button" className="link" onClick={() => w.setEditing(false)}>{t.cancel}</button>}
+            <button type="button" className="link" onClick={onRules}>{t.editRules}</button>
+          </div>
         </>
       )}
     </section>
@@ -110,7 +129,7 @@ function Memo({ w, onRules }: { w: Workbench; onRules: () => void }) {
 
 function RuleDrawer({ w, onClose }: { w: Workbench; onClose: () => void }) {
   const { t, draft, base, act } = w;
-  const [newRole, setNewRole] = useState<Role>("branch");
+  const [newRole, setNewRole] = useState<Role>(COMPANY.roles[0]!.id);
   return (
     <dialog className="drawer" aria-label={t.policyTitle} onClose={onClose} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()} ref={(d) => { if (d && !d.open) d.showModal(); }}>
       <div className="drawer-body">
@@ -118,7 +137,7 @@ function RuleDrawer({ w, onClose }: { w: Workbench; onClose: () => void }) {
         <ol className="rules">
           {draft.rules.map((r) => {
             const old = base.rules.find((b) => b.id === r.id);
-            const narrowed = (r.branches && r.branches.length < BRANCHES.length) || (r.categories && r.categories.length < CATEGORIES.length);
+            const narrowed = (r.branches && r.branches.length < COMPANY.branches.length) || (r.categories && r.categories.length < COMPANY.categories.length);
             return (
               <li key={r.id} className={JSON.stringify(old) === JSON.stringify(r) ? "" : "edited"}>
                 <p>
@@ -139,15 +158,24 @@ function RuleDrawer({ w, onClose }: { w: Workbench; onClose: () => void }) {
         </ol>
         <div className="row">
           <select aria-label={t.addRule} value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
-            {ROLES.map((r) => <option key={r} value={r}>{t.role[r]}</option>)}
+            {COMPANY.roles.map(({ id }) => <option key={id} value={id}>{t.role[id]}</option>)}
           </select>
-          <button type="button" className="link" disabled={!ORG.some((p) => p.roles.includes(newRole))} onClick={() => act({ type: "add_rule", role: newRole, above: 30_000, reach: "company" })}>{t.addRule}</button>
+          <button type="button" className="link" disabled={!COMPANY.people.some((p) => p.roles.includes(newRole))} onClick={() => act({ type: "add_rule", role: newRole, above: 30_000, reach: COMPANY.roles.find((r) => r.id === newRole)!.reach })}>{t.addRule}</button>
         </div>
-        {([["requesterCannotApprove", t.noSelf], ["distinctApprovers", t.distinct]] as const).map(([control, label]) => (
-          <label key={control} className="check">
-            <input type="checkbox" checked={draft.controls[control]} onChange={(e) => act({ type: "set_control", control, value: e.target.checked })} />{label}
+        <h3>{t.enforcement}</h3>
+        {([["requesterCannotApprove", t.noSelf], ["distinctApprovers", t.distinct]] as const).map(([setting, label]) => (
+          <label key={setting} className="check">
+            <input type="checkbox" checked={draft.enforcement[setting]} onChange={(e) => act({ type: "set_enforcement", setting, value: e.target.checked })} />{label}
           </label>
         ))}
+        <p className="hint">{t.enforcementHint}</p>
+        <h3>{t.controlsTitle}</h3>
+        <p className="hint">{t.controlsHint(CONTROLS.version)}</p>
+        <ul className="controls">
+          {CONTROLS.controls.map((c) => (
+            <li key={c.id}><code dir="ltr">{c.id}</code> <span>{c.title[w.lang]}{c.level === "advisory" && <> ({t.advisory})</>}</span></li>
+          ))}
+        </ul>
         <button type="button" className="outline" disabled={!w.edited} onClick={w.discard}>{t.discard}</button>
       </div>
     </dialog>

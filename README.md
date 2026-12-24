@@ -1,41 +1,45 @@
-# Mihak · محك
+# Rulesight
 
-**Policy change assurance for ERP approval workflows.**
+**Enterprise policy intelligence.** Verify policies. Validate controls. Govern with confidence.
 
-Mihak verifies a proposed change to a Delegation of Authority against every possible purchase request before it reaches production. It identifies approval deadlocks and Segregation of Duties conflicts, quantifies the operational impact, and recommends remediations that have passed the same verification.
+Rulesight verifies a proposed change to a Delegation of Authority before it reaches production. It evaluates every distinct approval scenario within its supported policy model, reports approval deadlocks and mandatory control violations as separate findings, quantifies the operational impact, and recommends only remediations that pass the same verification.
 
-[**Live demonstration**](https://techieghaida.github.io/mihak/) · [العربية](https://techieghaida.github.io/mihak/?lang=ar) · [Architecture decisions](docs/decisions.md)
+[**Live demonstration**](https://techieghaida.github.io/mihak/) · [العربية](https://techieghaida.github.io/mihak/?lang=ar) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Verification](docs/verification.md)
 
-![A proposed policy change, with blocked requests shown in red](docs/overview.png)
+![The live headline: changing a word in the policy re-evaluates every case](docs/overview.png)
+
+> **All data in this repository is synthetic.** The organisation, its people, its authority register, and its 349 purchase requests are invented for demonstration. No figure below was measured at a real company.
 
 ## The problem
 
 Approval policies change by memo. A single sentence, such as *"the branch finance manager must approve every purchase above SAR 20,000"*, is configured in the ERP, and its consequences surface weeks later as stalled procurement.
 
-In the reference scenario, that sentence would have permanently blocked **93 of 349** requests, with a different root cause in each branch:
+In the fictional reference scenario, that sentence would permanently block **93 of 349** requests, with a different root cause in each branch:
 
 | Branch | Root cause |
 |---|---|
-| Jubail | No finance manager is assigned to the branch |
-| Al-Ahsa | One individual holds both required approval roles |
-| Dammam | The finance manager is also a requester and would approve their own requests |
+| Jeddah | No finance manager is assigned to the branch |
+| Dammam | One individual holds both required approval roles |
+| Riyadh | The finance manager is also a requester and would approve their own requests |
 
 ## Capabilities
 
 | Capability | Description |
 |---|---|
-| **Exhaustive verification** | Partitions all requests into a finite set of equivalence classes and evaluates every one, rather than a sample |
-| **Impact analysis** | Replays twelve months of requests to measure rerouting, blockage, added lead time, and approver workload |
-| **Verified remediation** | Recommends corrective changes only after re-verifying the complete policy |
-| **Absence resilience** | Removes each approver in turn, exposes single points of failure, and recommends deputies who preserve Segregation of Duties |
-| **In-flight transition planning** | Determines, for each open request, whether it should stay on its policy version or migrate |
-| **Order-splitting indicators** | Highlights purchases that appear to have been divided to remain below an approval limit |
-| **Controlled release** | Prevents release while new findings remain, separates author from approver, and maintains a hash-chained history |
-| **Memo interpretation** | Converts plainly worded Arabic or English directives into policy edits, each traceable to its source text |
+| **Exhaustive verification within a stated domain** | Partitions the supported request space into a finite set of equivalence classes and evaluates every one, rather than a sample. Each run states its domain |
+| **Independent control framework** | Holds mandatory controls in a separate, versioned file for each organisation. No policy edit or remediation can alter them |
+| **Signing authority** | Treats a role as authority for the holder's own branch only. Signing for another branch requires an entry in the authority register. A missing entry is reported as unknown and blocks release |
+| **Impact analysis** | Replays twelve months of synthetic requests to measure rerouting, blockage, added lead time, and approver workload |
+| **Verified remediation** | Offers a corrective change only if it clears every targeted case, breaks no mandatory control, worsens no other case, and relies only on recorded signing authority |
+| **Absence resilience** | Removes approvers one at a time and in pairs, exposes points of failure, and proposes time-bound delegation grants that the control framework permits |
+| **In-flight transition planning** | Treats existing signatures as facts and determines whether each open request can stay on its policy version, migrate, or must be signed again |
+| **Order-splitting indicators** | Highlights purchases that may have been divided to remain below an approval limit. A pattern to review, not a finding of misconduct |
+| **Controlled release** | Blocks release on control violations, new deadlocks, unknown input, or stale evidence, separates author from approver, and maintains a hash-chained history |
+| **Memo interpretation** | Converts plainly worded Arabic or English directives into policy edits, and returns negations, exceptions, and ambiguous wording to a person |
 
 ## Who it serves
 
-- **Finance and internal audit:** evidence that a policy change preserves financial controls
+- **Finance and internal audit:** evidence of whether a policy change satisfies the configured financial controls
 - **ERP and business systems teams:** a repeatable gate before configuration reaches production
 - **Human resources and operations:** visibility of approval risk during leave, vacancies, and restructuring
 
@@ -44,6 +48,7 @@ In the reference scenario, that sentence would have permanently blocked **93 of 
 ```mermaid
 flowchart LR
   A[Directive or manual edit] --> B[Draft policy]
+  K[Control framework] --> C
   B --> C[Exhaustive verification]
   B --> D[Historical replay]
   B --> E[Absence resilience]
@@ -55,11 +60,14 @@ flowchart LR
 
 | Path | Responsibility |
 |---|---|
-| `src/engine` | Policy semantics, verification, replay, and remediation. Pure TypeScript with no runtime dependencies |
-| `src/scene` | Real-time 3D narrative on the landing page, rendered from verification results |
+| `policies` | Organisation, control framework, and policy versions, each in its own file |
+| `src/engine` | Policy semantics, verification, controls, delegation, replay, and release evidence. Pure TypeScript with no runtime dependencies |
+| `src/landing` | Landing page whose figures and diagrams are computed live by the engine |
+| `src/brand.ts` | Product name, positioning, and published addresses, held in one place |
 | `src/ui` | Bilingual, five-step interface with full right-to-left support |
 | `scripts/check.ts` | Command-line policy gate |
-| `tests` | Scenario and property-based tests |
+| `scripts/mutate.ts` | Mutation check: breaks the engine deliberately and confirms that the tests notice |
+| `tests` | Regression, boundary, negative, and property-based tests, with an independent brute-force oracle |
 
 ## Getting started
 
@@ -76,7 +84,14 @@ npm run dev
 npm run check -- policies/proposed.json
 ```
 
-The command exits with a non-zero status when a proposed policy introduces a finding that the current policy does not have, which allows a delivery pipeline to reject the change.
+| Exit code | Meaning |
+|---|---|
+| 0 | No blocking finding |
+| 1 | A new deadlock, or a mandatory control violation |
+| 2 | Input that cannot be judged, or evidence that no longer matches |
+| 3 | The command itself failed |
+
+`--evidence result.json` records the outcome with a fingerprint of every input. `--confirm result.json` fails if the policy, controls, organisation, date, or engine has changed since.
 
 ### Tests
 
@@ -84,20 +99,32 @@ The command exits with a non-zero status when a proposed policy introduces a fin
 npm test
 ```
 
-The principal property test generates 300 random policies and 18,000 random requests, and confirms that every request behaves identically to the representative of its equivalence class.
+The engine is compared with an independent oracle that enumerates every order in which people could sign, on tens of thousands of small random scenarios. Property tests confirm that each request behaves identically to the representative of its equivalence class. `npm run mutate` introduces 45 deliberate faults into the engine: 43 are caught, and two are equivalent because a second check covers them. See [Verification](docs/verification.md) for scope, results, and what they do not show. These tests are strong evidence, not a formal proof.
 
 ## Scope and limitations
 
-- This is an evaluation edition. The organisation, its employees, and all transactions are synthetic.
+- This is an evaluation edition on synthetic data. It has not been used by, or validated with, a real organisation.
 - It is not connected to a live ERP, and it covers purchase requests only.
 - Approver selection at release demonstrates the control. There is no user authentication.
 - The hash chain reveals an edited entry. It does not prevent the entire chain from being rebuilt.
 - Lead-time figures derive from the median waiting time per role and do not model queueing.
-- Absence analysis considers one absence at a time.
+- Verification covers rules of the form *role signs above a fixed amount*, optionally limited to branches or categories. Budgets, conditional rules, inclusive limits, other currencies, and amendments to a submitted request are outside the supported model.
+- Results are only as accurate as the organisation file supplied, including its authority register. Rulesight checks that an authority is recorded, not that it was validly granted. Actions taken inside an ERP outside these rules are not observed.
+- The included controls are examples written for the fictional organisation. "Control compliance" means agreement with those configured controls. It is not legal or audit advice, and not a statement of compliance with any law, regulation, or standard.
+- Mandatory controls have no exception process, so a policy that already violates one cannot be released until the violation is resolved.
+- Absence analysis covers single approvers and pairs.
+
+## Roadmap
+
+Not implemented yet:
+
+- Guided setup of an organisation: entities, branches, roles, approval limits, authority register, and controls
+- Import from Excel and CSV, with checks for missing, duplicate, and contradictory entries
+- An assessment report for the policy already in force
 
 ## Third-party components
 
-React and three.js are used under the MIT licence. Familjen Grotesk, Kufam, and IBM Plex Sans Arabic are used under the SIL Open Font License 1.1.
+React and three.js are used under the MIT licence. The country outline comes from Natural Earth, which is in the public domain. Mona Sans, Alexandria, and IBM Plex Sans Arabic are used under the SIL Open Font License 1.1.
 
 ## Licensing and enquiries
 

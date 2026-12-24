@@ -1,18 +1,19 @@
 {
-  "name": "mihak",
+  "name": "rulesight",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "check": "tsx scripts/check.ts"
+    "test": "vitest run --dir tests --testTimeout 60000",
+    "check": "tsx scripts/check.ts",
+    "mutate": "tsx scripts/mutate.ts"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1",
-    "@fontsource-variable/kufam": "^5.3.1",
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/mona-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -29,7 +30,7 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
-  "description": "Policy change assurance for ERP approval workflows",
+  "description": "Enterprise policy intelligence: verifies a change to an ERP approval policy before release",
   "author": "Ghaida Alotaibi",
   "license": "UNLICENSED"
 }

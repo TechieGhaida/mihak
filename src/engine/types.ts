@@ -1,9 +1,67 @@
-export const ROLES = ["manager", "procurement", "branch", "finance", "ceo"] as const;
-export type Role = (typeof ROLES)[number];
-export const BRANCHES = ["dammam", "jubail", "ahsa"] as const;
-export type Branch = (typeof BRANCHES)[number];
-export const CATEGORIES = ["materials", "rental", "services", "it"] as const;
-export type Category = (typeof CATEGORIES)[number];
+/**
+ * Roles, branches and categories are identifiers defined by the company file.
+ * The engine knows none of them by name.
+ */
+export type Role = string;
+export type Branch = string;
+export type Category = string;
+export type Label = Record<string, string>;
+
+export interface Named {
+  id: string;
+  label: Label;
+  /** How a memo may refer to it, in lower case and without Arabic diacritics. */
+  words?: string[];
+}
+
+export interface Person {
+  id: string;
+  branch: Branch;
+  roles: Role[];
+  canRequest: boolean;
+  label?: Label;
+}
+
+/**
+ * Written permission to sign for other branches. A role alone covers the holder's
+ * own branch and nothing else, so a missing entry means unknown, not allowed.
+ */
+export interface SigningAuthority {
+  personId: string;
+  role: Role;
+  /** Other branches the person may sign for. */
+  branches: Branch[];
+  categories?: Category[];
+  /** Highest amount covered. */
+  limit?: number;
+  /** The document that grants it. */
+  source: string;
+}
+
+/** Everything specific to one organisation. A second company is a second file, not a code change. */
+export interface Company {
+  id: string;
+  version: number;
+  currency: string;
+  /** Decimal places money may have. */
+  minorUnits: number;
+  /** In signing order. `reach` is the usual reach of a new rule for the role. */
+  roles: (Named & { reach: Rule["reach"] })[];
+  branches: Named[];
+  categories: Named[];
+  workflow: {
+    /**
+     * any_eligible: whoever is allowed may sign first, so an unlucky order can leave the last step with nobody.
+     * reserved: the workflow system plans the signers ahead, so only the existence of a complete plan matters.
+     */
+    assignment: "any_eligible" | "reserved";
+  };
+  /** The role whose limit is studied for workload and split orders. */
+  focusRole?: Role;
+  release: { authors: string[]; approvers: string[] };
+  people: Person[];
+  authority?: SigningAuthority[];
+}
 
 /**
  * One line of the approval policy: "<role> signs anything above <above>".
@@ -13,7 +71,7 @@ export type Category = (typeof CATEGORIES)[number];
 export interface Rule {
   id: string;
   role: Role;
-  /** Exclusive lower bound in SAR. 0 means every request. */
+  /** Exclusive lower bound. 0 means every request. */
   above: number;
   /** branch: only someone in the requester's branch. company: branch first, then anyone. */
   reach: "branch" | "company";
@@ -21,24 +79,33 @@ export interface Rule {
   categories?: Category[];
 }
 
-export interface Controls {
+/** What the workflow system itself prevents at run time. This describes the system, it does not decide what is allowed. */
+export interface Enforcement {
   requesterCannotApprove: boolean;
   distinctApprovers: boolean;
 }
 
-export interface Policy {
-  version: number;
-  controls: Controls;
-  rules: Rule[];
-  /** Who signs for an approver while they are away: person id to deputy id. */
-  deputies?: Record<string, string>;
+/** Permission for one person to sign in another's place while that person is away. Dates are inclusive. */
+export interface Delegation {
+  delegator: string;
+  delegate: string;
+  role: Role;
+  branches?: Branch[];
+  categories?: Category[];
+  /** Highest amount the delegate may sign. */
+  limit?: number;
+  from: string;
+  to: string;
+  /** Missing while the grant is only proposed. */
+  approvedBy?: string;
+  revoked?: boolean;
 }
 
-export interface Person {
-  id: string;
-  branch: Branch;
-  roles: Role[];
-  canRequest: boolean;
+export interface Policy {
+  version: number;
+  enforcement: Enforcement;
+  rules: Rule[];
+  delegations?: Delegation[];
 }
 
 export interface RequestFacts {
@@ -50,6 +117,8 @@ export interface RequestFacts {
 export interface Signature {
   role: Role;
   personId: string;
+  /** Set when the signer acted for somebody else. */
+  for?: string;
   waitDays: number;
 }
 
@@ -64,13 +133,6 @@ export interface PurchaseRequest extends RequestFacts {
 export interface OpenRequest extends PurchaseRequest {
   /** The policy version this request started under. */
   policyVersion: number;
-}
-
-export type ProblemKind = "no_approver" | "self_only" | "same_person" | "unguarded";
-
-export interface Route {
-  steps: { role: Role; personId?: string }[];
-  /** ok: safe. stuck: can never finish. unsafe: finishes by breaking separation of duties. */
-  outcome: "ok" | "stuck" | "unsafe";
-  problem?: { kind: ProblemKind; role?: Role };
+  /** Set when it was moved, so earlier signatures followed another version's route. */
+  movedFrom?: number;
 }

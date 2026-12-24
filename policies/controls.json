@@ -1,0 +1,156 @@
+{
+  "company": "demo",
+  "version": 2,
+  "controls": [
+    {
+      "id": "SOD-001",
+      "level": "mandatory",
+      "owner": "Internal audit",
+      "title": {
+        "en": "Nobody approves their own request",
+        "ar": "لا يعتمد أحد طلبه بنفسه"
+      },
+      "rule": {
+        "kind": "requester_cannot_approve"
+      }
+    },
+    {
+      "id": "SOD-002",
+      "level": "mandatory",
+      "owner": "Internal audit",
+      "title": {
+        "en": "Nobody approves the same request twice",
+        "ar": "لا يعتمد الشخص الطلب نفسه مرتين"
+      },
+      "rule": {
+        "kind": "distinct_approvers"
+      }
+    },
+    {
+      "id": "AUTH-001",
+      "level": "mandatory",
+      "owner": "Finance",
+      "title": {
+        "en": "Every request has at least one approval",
+        "ar": "لكل طلب اعتماد واحد على الأقل"
+      },
+      "rule": {
+        "kind": "minimum_approvals",
+        "above": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "AUTH-002",
+      "level": "mandatory",
+      "owner": "Internal audit",
+      "title": {
+        "en": "Signing for another branch needs recorded authority",
+        "ar": "التوقيع لفرع آخر يحتاج صلاحية مسجلة"
+      },
+      "rule": {
+        "kind": "signing_authority"
+      }
+    },
+    {
+      "id": "FIN-001",
+      "level": "mandatory",
+      "owner": "Finance",
+      "title": {
+        "en": "Finance approves everything above SAR 50,000",
+        "ar": "تعتمد المالية كل ما فوق 50,000 ريال"
+      },
+      "rule": {
+        "kind": "required_authority",
+        "above": 50000,
+        "anyOf": [
+          "finance"
+        ]
+      }
+    },
+    {
+      "id": "PROC-001",
+      "level": "mandatory",
+      "owner": "Procurement",
+      "title": {
+        "en": "Procurement approves services above SAR 100,000",
+        "ar": "تعتمد المشتريات الخدمات فوق 100,000 ريال"
+      },
+      "rule": {
+        "kind": "required_authority",
+        "above": 100000,
+        "anyOf": [
+          "procurement"
+        ],
+        "categories": [
+          "services"
+        ]
+      }
+    },
+    {
+      "id": "EXEC-001",
+      "level": "mandatory",
+      "owner": "Board",
+      "title": {
+        "en": "The chief executive approves everything above SAR 200,000",
+        "ar": "يعتمد الرئيس التنفيذي كل ما فوق 200,000 ريال"
+      },
+      "rule": {
+        "kind": "required_authority",
+        "above": 200000,
+        "anyOf": [
+          "ceo"
+        ]
+      }
+    },
+    {
+      "id": "DEL-001",
+      "level": "mandatory",
+      "owner": "Internal audit",
+      "title": {
+        "en": "A deputy needs a suitable role and an approved, time-limited grant",
+        "ar": "يحتاج النائب إلى دور مناسب وتفويض معتمد ومحدد المدة"
+      },
+      "rule": {
+        "kind": "delegation_limits",
+        "maxDays": 366,
+        "allowed": {
+          "manager": [
+            "manager",
+            "branch"
+          ],
+          "procurement": [
+            "procurement",
+            "branch",
+            "finance"
+          ],
+          "branch": [
+            "branch",
+            "ceo"
+          ],
+          "finance": [
+            "finance",
+            "branch",
+            "ceo"
+          ],
+          "ceo": [
+            "branch"
+          ]
+        }
+      }
+    },
+    {
+      "id": "RES-001",
+      "level": "advisory",
+      "owner": "Operations",
+      "title": {
+        "en": "Work continues when any one approver is away",
+        "ar": "يستمر العمل عند غياب أي معتمِد واحد"
+      },
+      "rule": {
+        "kind": "absence_cover",
+        "away": 1
+      }
+    }
+  ]
+}

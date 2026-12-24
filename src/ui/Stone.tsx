@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ROLES, type Policy, type Replayed, type Role, type Route } from "../engine";
-import { num, type Lang, type Text } from "./text";
+import { breaksMandatory, unverifiedMandatory, COMPANY, isStuck, type Evaluation, type Policy, type Replayed, type Role } from "../engine";
+import { num, troubles, type Lang, type Text } from "./text";
+
+const ROLES = COMPANY.roles.map((r) => r.id);
 
 const TOP = 66;
 const BOTTOM = 34;
@@ -18,9 +20,9 @@ function amountAt(y: number, H: number): number {
 }
 
 /** The first column where the two routes part ways. */
-function firstDifference(a: Route, b: Route): Role | undefined {
-  const has = (r: Route, role: Role) => r.steps.some((s) => s.role === role);
-  return ROLES.find((role) => has(a, role) !== has(b, role)) ?? b.problem?.role;
+function firstDifference(a: Evaluation, b: Evaluation): Role | undefined {
+  const has = (r: Evaluation, role: Role) => r.steps.some((s) => s.role === role);
+  return ROLES.find((role) => has(a, role) !== has(b, role)) ?? b.feasibility.role ?? b.violations[0]?.role;
 }
 
 interface Props {
@@ -95,11 +97,13 @@ export function Stone({ rows, base, draft, t, lang, onThreshold }: Props) {
     () =>
       rows.map((row, i) => {
         const y = yOf(row.request.amount);
-        const { after, before, changed } = row;
-        const stuck = after.outcome === "stuck";
-        const end = stuck && after.problem?.role ? column(after.problem.role) : width - 4;
+        const { after, before } = row;
+        const stuck = isStuck(after);
+        const breaks = breaksMandatory(after) || unverifiedMandatory(after);
+        const changed = row.change === "route";
+        const end = stuck && after.feasibility.role ? column(after.feasibility.role) : width - 4;
         const from = !changed ? null : after.steps.length === 0 ? start : column(firstDifference(before, after) ?? roles[0]!);
-        const tone = after.outcome === "ok" ? "gold" : stuck ? "stuck" : "unsafe";
+        const tone = stuck ? "stuck" : breaks ? "unsafe" : "gold";
         return (
           <g key={row.request.id} style={{ animationDelay: `${(i * 37) % 700}ms` }} className="strand">
             <line className="pale" x1={flip(start)} x2={flip(from ?? end)} y1={y} y2={y} />
@@ -176,9 +180,8 @@ export function Stone({ rows, base, draft, t, lang, onThreshold }: Props) {
             <span>{t.category[h.request.category]}</span>
             <b>{num(h.request.amount)} {t.sar}</b>
             <span>
-              {h.after.steps.length === 0 ? t.nobody
-                : h.after.outcome === "stuck" ? `${t.stops} ${h.after.problem?.role ? t.role[h.after.problem.role] : ""}`
-                : h.after.steps.map((s) => t.role[s.role]).join(arrow)}
+              {troubles(t, h.after.feasibility, h.after.violations).join(t.sep) ||
+                (h.after.steps.length === 0 ? t.nobody : h.after.steps.map((s) => t.role[s.role]).join(arrow))}
             </span>
           </>
         ) : <span>{t.hover}</span>}
