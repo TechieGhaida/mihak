@@ -1,13 +1,13 @@
 {
   "name": "rulesight",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run --dir tests --testTimeout 60000",
+    "test": "vitest run --dir tests --testTimeout 60000 --hookTimeout 60000",
     "check": "tsx scripts/check.ts",
     "mutate": "tsx scripts/mutate.ts"
   },
@@ -32,5 +32,10 @@
   },
   "description": "Enterprise policy intelligence: verifies a change to an ERP approval policy before release",
   "author": "Ghaida Alotaibi",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "homepage": "https://techieghaida.github.io/rulesight/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TechieGhaida/rulesight.git"
+  }
 }

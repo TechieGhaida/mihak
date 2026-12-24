@@ -7,9 +7,9 @@ export const BRAND = {
   summary: "Test a change to an ERP approval policy on every distinct scenario the supported model contains, before it goes live.",
   /** Prefix of what the browser stores. */
   key: "rulesight",
-  /** Published addresses. They keep the repository name until it is renamed. */
-  site: "https://techieghaida.github.io/mihak/",
-  repo: "https://github.com/TechieGhaida/mihak",
+  /** Published addresses. */
+  site: "https://techieghaida.github.io/rulesight/",
+  repo: "https://github.com/TechieGhaida/rulesight",
 } as const;
 
 /** The mark: a ring, the policy, with one gap in it and a case passing through. */

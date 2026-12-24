@@ -4,7 +4,7 @@
 
 Rulesight verifies a proposed change to a Delegation of Authority before it reaches production. It evaluates every distinct approval scenario within its supported policy model, reports approval deadlocks and mandatory control violations as separate findings, quantifies the operational impact, and recommends only remediations that pass the same verification.
 
-[**Live demonstration**](https://techieghaida.github.io/mihak/) · [العربية](https://techieghaida.github.io/mihak/?lang=ar) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Verification](docs/verification.md)
+[**Live demonstration**](https://techieghaida.github.io/rulesight/) · [العربية](https://techieghaida.github.io/rulesight/?lang=ar) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Verification](docs/verification.md)
 
 ![The live headline: changing a word in the policy re-evaluates every case](docs/overview.png)
 
@@ -104,7 +104,7 @@ The engine is compared with an independent oracle that enumerates every order in
 ## Scope and limitations
 
 - This is an evaluation edition on synthetic data. It has not been used by, or validated with, a real organisation.
-- It is not connected to a live ERP, and it covers purchase requests only.
+- This edition is not connected to an ERP, and it covers purchase requests only.
 - Approver selection at release demonstrates the control. There is no user authentication.
 - The hash chain reveals an edited entry. It does not prevent the entire chain from being rebuilt.
 - Lead-time figures derive from the median waiting time per role and do not model queueing.
@@ -114,13 +114,22 @@ The engine is compared with an independent oracle that enumerates every order in
 - Mandatory controls have no exception process, so a policy that already violates one cannot be released until the violation is resolved.
 - Absence analysis covers single approvers and pairs.
 
-## Roadmap
+## Editions
 
-Not implemented yet:
+This repository contains the **public evaluation edition**: one fictional organisation, computed entirely in the browser.
 
-- Guided setup of an organisation: entities, branches, roles, approval limits, authority register, and controls
-- Import from Excel and CSV, with checks for missing, duplicate, and contradictory entries
-- An assessment report for the policy already in force
+A separate **operational edition** exists and is not published here. It is a local server application that adds:
+
+- Import of an organisation, authority register, policy, controls, and past requests from Excel and CSV, with checks for missing, duplicate, and contradictory entries
+- User accounts, permissions, separate reviewers, recorded releases, and signed evidence files
+- Assessment of the policy already in force, with reports in English and Arabic
+- A read-only ERPNext connector that compares the workflow in the ERP with the approved policy
+
+The connector has been verified on one local ERPNext 16.64.1 site, with a synthetic company and a workflow written for the test. It has not been tried on version 15, over HTTPS, or on the system of a real organisation. The operational edition has had no independent security review and is not in production use anywhere.
+
+## Previous name
+
+Rulesight was developed under the working name Mihak. Older commits and the tag `mihak-evaluation-1` keep that name so that the history stays accurate.
 
 ## Third-party components
 
