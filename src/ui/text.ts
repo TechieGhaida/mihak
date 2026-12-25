@@ -264,7 +264,7 @@ const en: Text = {
   sar: "SAR",
   other: "العربية",
   brand: BRAND.name,
-  synthetic: "A fictional industrial services company with synthetic data",
+  synthetic: "A demo industrial services company with synthetic data",
   version: (v) => `Version ${v}`,
   reset: "Start over",
   memoTitle: "Management memo",

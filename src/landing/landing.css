@@ -260,7 +260,11 @@
 .landing .end .solid { background: #fff; color: #2333e8; --fill: #090c24; }
 .landing .end .solid:hover { color: #fff; }
 .end .line { --fill: #fff; }
-.end > p { font-size: 14.5px; }
+.maker { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 14px 40px; font-size: clamp(19px, 1.7vw, 26px); font-weight: 500; }
+.maker a { color: inherit; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.reach { display: flex; flex-wrap: wrap; gap: 6px 30px; }
+.reach a { padding: 6px 0; }
+.small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; font-size: 14.5px; border-top: 1px solid #ffffff66; padding-top: 18px; }
 
 .wall { display: grid; grid-template-columns: repeat(24, 1fr); gap: clamp(3px, .55vw, 10px); }
 .wall .o { border-color: #ffffff70; transition-duration: .7s; }

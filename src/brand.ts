@@ -10,6 +10,12 @@ export const BRAND = {
   /** Published addresses. */
   site: "https://techieghaida.github.io/rulesight/",
   repo: "https://github.com/TechieGhaida/rulesight",
+  /** Who made it, and where to write. */
+  owner: "Ghaida Alotaibi",
+  rights: { en: "© 2026 Ghaida Alotaibi. All rights reserved.", ar: "© 2026 Ghaida Alotaibi. جميع الحقوق محفوظة." },
+  portfolio: "https://devghaida.netlify.app/",
+  email: "ghaidakotaibi@gmail.com",
+  linkedin: "https://www.linkedin.com/in/ghaida-alotaibi-bb9073265",
 } as const;
 
 /** The mark: a ring, the policy, with one gap in it and a case passing through. */

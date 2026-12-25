@@ -67,7 +67,7 @@ nav a[aria-current] { color: #fff; border-color: var(--gold); }
 nav a[aria-current] .step { opacity: 1; color: var(--gold); }
 .tools { display: flex; gap: 20px; align-items: center; color: var(--on-stone-soft); }
 .at-home .tools { margin-inline-start: auto; }
-footer { color: var(--soft); font-size: 13.5px; padding: 18px var(--pad) 26px; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; color: var(--soft); font-size: 13.5px; padding: 18px var(--pad) 26px; }
 .at-policy { background: var(--stone); }
 .at-policy footer { color: var(--on-stone-soft); padding-top: 0; }
 

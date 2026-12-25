@@ -5,7 +5,7 @@ import type { ControlSet } from "./controls";
 import { evaluate, type Context } from "./evaluate";
 import type { Category, Company, OpenRequest, Policy, PurchaseRequest, Role, Signature } from "./types";
 
-// A fictional industrial services company. All of this data is synthetic.
+// A demo industrial services company. All of this data is synthetic.
 export const COMPANY = companyFile as unknown as Company;
 export const CONTROLS = controlsFile as unknown as ControlSet;
 export const BASE_POLICY = current as Policy;

@@ -85,10 +85,19 @@ export function Landing({ lang, onOpen, onExample }: Props) {
         <h2 className="rise"><Words text={c.end.title} /></h2>
         <div className="calls">
           <button type="button" className="solid" onClick={onOpen}>{c.open}</button>
-          <a className="line" href="https://github.com/TechieGhaida">{c.end.contact}</a>
+          <a className="line" href={`mailto:${BRAND.email}`}>{c.end.contact}</a>
         </div>
         <Wall />
-        <p>{c.foot}</p>
+        <div className="maker">
+          <p>{c.end.by} <a href={BRAND.portfolio} target="_blank" rel="noopener">{BRAND.owner}</a></p>
+          <p className="reach">
+            <a href={BRAND.portfolio} target="_blank" rel="noopener">{c.end.portfolio}</a>
+            <a href={`mailto:${BRAND.email}`}>{c.end.email}</a>
+            <a href={BRAND.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+            <a href={BRAND.repo} target="_blank" rel="noopener">{c.end.code}</a>
+          </p>
+        </div>
+        <div className="small"><p>{BRAND.rights[lang]}</p><p>{c.foot}</p></div>
       </section>
     </main>
   );

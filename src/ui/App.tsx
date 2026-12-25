@@ -137,7 +137,7 @@ export function App() {
           </div>
         )}
       </main>}
-      {stage !== "home" && <footer>{t.synthetic}</footer>}
+      {stage !== "home" && <footer><span>{t.synthetic}</span> <span>{BRAND.rights[lang]}</span></footer>}
       {tour !== null && (
         <aside className="tour" aria-live="polite">
           <p>{t.tour(tour, { total: HISTORY.history.length, problems: w.fresh, blocked: w.shown.blocked, financeBefore: finance?.before ?? 0, financeAfter: finance?.after ?? 0 })}</p>

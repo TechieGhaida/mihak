@@ -17,7 +17,7 @@ const en = {
     breaks: (n: number, id: string) => [`${n}`, `would skip a mandatory control, ${id}.`],
     fine: ["0", "requests stuck, and no mandatory control broken."],
   },
-  sample: "A fictional company with synthetic data. The results are computed in your browser by the real engine.",
+  sample: "A demo company with synthetic data. The results are computed in your browser by the real engine.",
   field: {
     lang: "en" as Lang,
     above: (n: string) => `Above ${n}`, upTo: (n: string) => `Up to ${n}`, between: (a: string, b: string) => `${a} to ${b}`,
@@ -91,14 +91,14 @@ const en = {
   },
   limits: {
     title: "What this demo does not do",
-    now: ["It works on one fictional company. No real organisation has used it.", "It understands rules of the form “this role signs above this amount”, by branch and category. Budgets, conditions and other currencies are outside the model.", "The demo has no sign-in, so it shows separation of duties but cannot enforce it.", "Its controls are examples. Passing them is not compliance with any law or standard."],
+    now: ["It works on one demo company. No real organisation has used it.", "It understands rules of the form “this role signs above this amount”, by branch and category. Budgets, conditions and other currencies are outside the model.", "The demo has no sign-in, so it shows separation of duties but cannot enforce it.", "Its controls are examples. Passing them is not compliance with any law or standard."],
     nextTitle: "Built and tested in a separate edition, not published here",
     next: ["Your own company, imported from Excel or CSV, with checks on what is missing or contradictory", "Accounts, separate reviewers, a second approval for new signing authority, an assessment of the policy already in force, and reports", "A read-only ERPNext connection. Tested on one local ERPNext 16 site with a synthetic company, never on a customer’s system"],
     laterTitle: "Planned, not built",
     later: ["Single sign-on, approval by a committee, and other ERP systems", "A trial with a real organisation, and a review by someone independent"],
   },
-  end: { title: "Bring a sentence. Try to break it.", contact: "Contact on GitHub" },
-  foot: "Fictional company in Riyadh, Jeddah and Dammam, with synthetic data. Not connected to a live ERP.",
+  end: { title: "Bring a sentence. Try to break it.", contact: "Email me", by: "Designed and built by", portfolio: "Portfolio", email: "Email", code: "Code" },
+  foot: "Demo company in Riyadh, Jeddah and Dammam, with synthetic data. Not connected to a live ERP.",
 };
 
 const ar: typeof en = {
@@ -197,7 +197,7 @@ const ar: typeof en = {
     laterTitle: "مخطط له، ولم يُبنَ",
     later: ["الدخول الموحد، واعتماد اللجان، وأنظمة ERP أخرى", "تجربة مع جهة فعلية، ومراجعة من طرف مستقل"],
   },
-  end: { title: "هات جملة، وجرّب أن تكسرها.", contact: "تواصل عبر GitHub" },
+  end: { title: "هات جملة، وجرّب أن تكسرها.", contact: "راسلني", by: "تصميم وتطوير", portfolio: "أعمالي", email: "الإيميل", code: "الكود" },
   foot: "شركة افتراضية في الرياض وجدة والدمام، وبيانات تجريبية، وغير مربوطة بنظام ERP فعلي.",
 };
 

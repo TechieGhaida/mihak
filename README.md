@@ -14,7 +14,7 @@ Rulesight verifies a proposed change to a Delegation of Authority before it reac
 
 Approval policies change by memo. A single sentence, such as *"the branch finance manager must approve every purchase above SAR 20,000"*, is configured in the ERP, and its consequences surface weeks later as stalled procurement.
 
-In the fictional reference scenario, that sentence would permanently block **93 of 349** requests, with a different root cause in each branch:
+In the reference scenario, that sentence would permanently block **93 of 349** requests, with a different root cause in each branch:
 
 | Branch | Root cause |
 |---|---|
@@ -110,13 +110,13 @@ The engine is compared with an independent oracle that enumerates every order in
 - Lead-time figures derive from the median waiting time per role and do not model queueing.
 - Verification covers rules of the form *role signs above a fixed amount*, optionally limited to branches or categories. Budgets, conditional rules, inclusive limits, other currencies, and amendments to a submitted request are outside the supported model.
 - Results are only as accurate as the organisation file supplied, including its authority register. Rulesight checks that an authority is recorded, not that it was validly granted. Actions taken inside an ERP outside these rules are not observed.
-- The included controls are examples written for the fictional organisation. "Control compliance" means agreement with those configured controls. It is not legal or audit advice, and not a statement of compliance with any law, regulation, or standard.
+- The included controls are examples written for the demo organisation. "Control compliance" means agreement with those configured controls. It is not legal or audit advice, and not a statement of compliance with any law, regulation, or standard.
 - Mandatory controls have no exception process, so a policy that already violates one cannot be released until the violation is resolved.
 - Absence analysis covers single approvers and pairs.
 
 ## Editions
 
-This repository contains the **public evaluation edition**: one fictional organisation, computed entirely in the browser. A separate **operational edition**, a server application for one organisation or several, exists and is not published here.
+This repository contains the **public evaluation edition**: one demo organisation, computed entirely in the browser. A separate **operational edition**, a server application for one organisation or several, exists and is not published here.
 
 | Capability | Public edition | Operational edition | How it was checked |
 |---|---|---|---|
@@ -142,4 +142,4 @@ React and three.js are used under the MIT licence. The country outline comes fro
 
 Copyright © 2026 Ghaida Alotaibi. All rights reserved. The source is available for evaluation. Commercial use requires a written agreement. See [LICENSE](LICENSE).
 
-For implementation or partnership enquiries, contact [@TechieGhaida](https://github.com/TechieGhaida).
+For implementation or partnership enquiries, write through [my portfolio](https://devghaida.netlify.app/#contact).
