@@ -77,7 +77,8 @@ export function Landing({ lang, onOpen, onExample }: Props) {
       <section className="limits" id="limits">
         <h2 className="rise"><Words text={c.limits.title} /></h2>
         <ul>{c.limits.now.map((x) => <li key={x}>{x}</li>)}</ul>
-        <div><h3>{c.limits.nextTitle}</h3><ul>{c.limits.next.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        <div><h3>{c.limits.nextTitle}</h3><ul>{c.limits.next.map((x) => <li key={x}>{x}</li>)}</ul>
+          <h3>{c.limits.laterTitle}</h3><ul>{c.limits.later.map((x) => <li key={x}>{x}</li>)}</ul></div>
       </section>
 
       <section className="end">
@@ -128,7 +129,7 @@ function Sentence({ lang, rule, rise = false }: { lang: Lang; rule: Rule; rise?:
   return (
     <div className="sentence">
       {words(c.sentence.a)}
-      {word(<button type="button" className="scope" aria-pressed={rule.local} aria-label={c.scopeLabel} title={rule.local ? undefined : c.scopeOff} onClick={() => rule.setLocal(!rule.local)}>{c.sentence.scope}</button>, "scope")}{" "}
+      {word(<button type="button" className="scope" aria-pressed={rule.local} aria-label={`${c.sentence.scope}: ${c.scopeLabel}`} title={rule.local ? undefined : c.scopeOff} onClick={() => rule.setLocal(!rule.local)}>{c.sentence.scope}</button>, "scope")}{" "}
       {words(c.sentence.b)}
       <span className="nowrap">{word(<><span className="amount-word" role="slider" tabIndex={0} aria-label={c.amountLabel} aria-valuemin={LIMITS[0]} aria-valuemax={LIMITS.at(-1)} aria-valuenow={rule.above} aria-valuetext={num(rule.above)} dir="ltr"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}><Count to={rule.above} /></span>{lang === "ar" ? " " : ""}{c.sentence.end}</>, "amount")}</span>

@@ -252,6 +252,7 @@
 .limits li { padding: 14px 0; border-top: 1px solid var(--ink); font-size: 18px; line-height: 1.45; }
 .limits h3 { font-size: 18px; margin-bottom: 12px; color: var(--stamp); }
 .limits div li { border-color: var(--stamp); }
+.limits ul + h3 { margin-top: 32px; }
 
 .landing .end { background: var(--stamp); color: #fff; display: grid; gap: clamp(30px, 4vw, 60px); padding-bottom: 34px; --stamp: #fff; background: #2333e8; }
 .end h2 { font-size: clamp(50px, 10vw, 184px); }

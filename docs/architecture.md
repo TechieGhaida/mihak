@@ -161,7 +161,9 @@ There is no authentication in this edition, and the history can be rebuilt by an
 
 ## Extension points
 
-| Later capability | What is already in place | What is missing |
+This table describes the public edition. The first three exist in the operational edition, which is not published here. See the editions table in the [README](../README.md#editions).
+
+| Later capability | What is already in place | What this edition lacks |
 |---|---|---|
 | Several organisations | No shared state in the engine | Storage and isolation |
 | Authentication | Author and approver are passed in as identifiers | Verified identity |

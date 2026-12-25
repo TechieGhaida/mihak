@@ -34,7 +34,7 @@ In the fictional reference scenario, that sentence would permanently block **93 
 | **Absence resilience** | Removes approvers one at a time and in pairs, exposes points of failure, and proposes time-bound delegation grants that the control framework permits |
 | **In-flight transition planning** | Treats existing signatures as facts and determines whether each open request can stay on its policy version, migrate, or must be signed again |
 | **Order-splitting indicators** | Highlights purchases that may have been divided to remain below an approval limit. A pattern to review, not a finding of misconduct |
-| **Controlled release** | Blocks release on control violations, new deadlocks, unknown input, or stale evidence, separates author from approver, and maintains a hash-chained history |
+| **Controlled release** | Blocks release on control violations, new deadlocks, unknown input, or stale evidence, demonstrates the separation of author and approver, and maintains a hash-chained history |
 | **Memo interpretation** | Converts plainly worded Arabic or English directives into policy edits, and returns negations, exceptions, and ambiguous wording to a person |
 
 ## Who it serves
@@ -116,16 +116,19 @@ The engine is compared with an independent oracle that enumerates every order in
 
 ## Editions
 
-This repository contains the **public evaluation edition**: one fictional organisation, computed entirely in the browser.
+This repository contains the **public evaluation edition**: one fictional organisation, computed entirely in the browser. A separate **operational edition**, a server application for one organisation or several, exists and is not published here.
 
-A separate **operational edition** exists and is not published here. It is a local server application that adds:
+| Capability | Public edition | Operational edition | How it was checked |
+|---|---|---|---|
+| Verification of every distinct case, controls, repairs, absence analysis | Yes | Yes, with a wider policy model | Independent oracle and mutation tests |
+| An organisation of your own, imported from Excel or CSV | No | Yes | Automated tests and a scripted browser run |
+| Accounts, permissions, and release by a second person | Shown, not enforced | Enforced | Automated tests, including attempts to bypass them |
+| New signing authority counts only after a second person approves it | No | Yes | Automated tests, including attempts to bypass them |
+| Signed evidence files and reports in English and Arabic | No | Yes | Automated tests and a scripted browser run |
+| Read-only ERPNext connector that compares the ERP workflow with the approved policy | No | Yes | One local ERPNext 16.64.1 site with a synthetic company |
+| Single sign-on, committee approval, other ERP systems | No | Planned, not built | Not applicable |
 
-- Import of an organisation, authority register, policy, controls, and past requests from Excel and CSV, with checks for missing, duplicate, and contradictory entries
-- User accounts, permissions, separate reviewers, recorded releases, and signed evidence files
-- Assessment of the policy already in force, with reports in English and Arabic
-- A read-only ERPNext connector that compares the workflow in the ERP with the approved policy
-
-The connector has been verified on one local ERPNext 16.64.1 site, with a synthetic company and a workflow written for the test. It has not been tried on version 15, over HTTPS, or on the system of a real organisation. The operational edition has had no independent security review and is not in production use anywhere.
+"Checked" means checked within this project. The connector has not been tried on version 15, over HTTPS, or on the system of a real organisation. The operational edition has had no independent security review and is not in production use anywhere.
 
 ## Previous name
 

@@ -195,7 +195,7 @@ button.handle::after { content: ""; position: absolute; inset: -9px -5px; }
 .seat.broken.no_approver i { background: transparent; border-style: dashed; }
 .seat.broken::before { background: var(--bad); }
 .seat.broken span, .seat.broken b { color: var(--bad); }
-.seat.unreached { color: #718183; }
+.seat.unreached { color: #5f6e70; }
 .seat.unreached i { background: transparent; border-color: #a3b1b1; }
 .seat.unreached::before { background: repeating-linear-gradient(90deg, #a3b1b1 0 5px, transparent 5px 11px); }
 
